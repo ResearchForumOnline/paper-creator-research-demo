@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A reproducible evidence-first teaching baseline for survey expansion and topic-expert exploration.">
+  <title>Paper Creator Research Demo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Paper Creator home">
+      <span class="brand-mark" aria-hidden="true">PC</span>
+      <span>
+        <strong>Paper Creator</strong>
+        <small>Research teaching baseline</small>
+      </span>
+    </a>
+    <div class="top-actions" aria-label="Project actions">
+      <button class="button quiet" id="load-demo" type="button">Load verified demo</button>
+      <button class="button quiet" id="import-project" type="button">Import JSON</button>
+      <button class="button primary" id="run-analysis" type="button">Run evidence baseline</button>
+      <input id="project-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <div class="system-state" id="system-state">
+      <span class="state-dot" aria-hidden="true"></span>
+      Local baseline ready
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="project-panel" aria-label="Research project editor">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Research scope</p>
+          <h1>Project setup</h1>
+        </div>
+        <button class="icon-button" id="clear-project" type="button" title="Clear this local project" aria-label="Clear this local project">x</button>
+      </div>
+
+      <div class="form-stack">
+        <label>
+          <span>Project title</span>
+          <input id="project-title" maxlength="300" autocomplete="off">
+        </label>
+        <label>
+          <span>Topic</span>
+          <textarea id="project-topic" rows="2" maxlength="500"></textarea>
+        </label>
+        <label>
+          <span>Research question</span>
+          <textarea id="research-question" rows="3" maxlength="1500"></textarea>
+        </label>
+        <label>
+          <span>Workflow</span>
+          <select id="project-mode">
+            <option value="survey-expansion">Survey expansion</option>
+            <option value="topic-expert">Topic expert</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="source-heading">
+        <div>
+          <p class="eyebrow">Curated corpus</p>
+          <h2>Source register <span id="source-count">0</span></h2>
+        </div>
+        <button class="button compact" id="add-source" type="button">+ Add source</button>
+      </div>
+
+      <div id="source-list" class="source-list"></div>
+      <p class="privacy-note">Saved only in this browser. The local server keeps no project database.</p>
+    </aside>
+
+    <section class="results-panel" aria-label="Analysis results">
+      <div class="results-toolbar">
+        <nav class="result-tabs" aria-label="Report views">
+          <button class="tab active" type="button" data-view="evidence">Evidence</button>
+          <button class="tab" type="button" data-view="survey">Survey map</button>
+          <button class="tab" type="button" data-view="outline">Outline</button>
+          <button class="tab" type="button" data-view="review">Review</button>
+        </nav>
+        <div class="export-actions">
+          <button class="button quiet compact" id="export-markdown" type="button" disabled>Export Markdown</button>
+          <button class="button quiet compact" id="export-json" type="button">Export JSON</button>
+        </div>
+      </div>
+
+      <section class="empty-state" id="empty-state">
+        <div class="method-visual" aria-label="Evidence-first workflow">
+          <span>Sources</span>
+          <i aria-hidden="true"></i>
+          <span>Evidence</span>
+          <i aria-hidden="true"></i>
+          <span>Review</span>
+          <i aria-hidden="true"></i>
+          <span>Outline</span>
+        </div>
+        <p class="eyebrow">Inspectable by design</p>
+        <h2>Start with evidence, not generated prose.</h2>
+        <p>Add curated paper metadata and researcher-written notes. The deterministic baseline will map claims, provenance, themes, gaps, expert candidates, and section evidence without an API key.</p>
+        <div class="integrity-strip">
+          <strong>Integrity rule</strong>
+          <span>A DOI verifies a locator, not scientific truth. Every extracted claim still needs human review in the original source.</span>
+        </div>
+      </section>
+
+      <section class="report" id="report" hidden>
+        <header class="report-header">
+          <div>
+            <p class="eyebrow" id="report-mode">Survey expansion</p>
+            <h2 id="report-title">Evidence report</h2>
+            <p id="report-question"></p>
+          </div>
+          <div class="review-state" id="review-state">Human review required</div>
+        </header>
+
+        <div class="metric-grid" id="metric-grid"></div>
+
+        <section class="report-view active" id="view-evidence" data-report-view="evidence">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Coverage map</p>
+              <h3>Cross-source themes</h3>
+            </div>
+            <p>Theme labels come from visible word-coverage rules, not a hidden model.</p>
+          </div>
+          <div class="theme-map" id="theme-map"></div>
+
+          <div class="section-heading table-heading">
+            <div>
+              <p class="eyebrow">Provenance</p>
+              <h3>Evidence ledger</h3>
+            </div>
+            <p>Candidate claims are extracted only from researcher-supplied notes.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Claim</th>
+                  <th>Source</th>
+                  <th>Researcher note</th>
+                  <th>Locator</th>
+                  <th>Review</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="report-view" id="view-survey" data-report-view="survey" hidden>
+          <div class="split-layout">
+            <section>
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Survey extension</p>
+                  <h3>Coverage gaps</h3>
+                </div>
+              </div>
+              <div class="item-list" id="gap-list"></div>
+            </section>
+            <section>
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Next search</p>
+                  <h3>Extension questions</h3>
+                </div>
+              </div>
+              <ol class="question-list" id="question-list"></ol>
+            </section>
+          </div>
+
+          <div class="section-heading table-heading">
+            <div>
+              <p class="eyebrow">Topic expert</p>
+              <h3>Author-derived candidates</h3>
+            </div>
+            <p>Authorship is a discovery signal, not proof of suitability or endorsement.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>Corpus evidence</th>
+                  <th>Latest year</th>
+                  <th>Basis</th>
+                </tr>
+              </thead>
+              <tbody id="expert-body"></tbody>
+            </table>
+          </div>
+
+          <div class="section-heading table-heading">
+            <div>
+              <p class="eyebrow">Human check</p>
+              <h3>Candidate contradictions</h3>
+            </div>
+          </div>
+          <div class="item-list" id="contradiction-list"></div>
+        </section>
+
+        <section class="report-view" id="view-outline" data-report-view="outline" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Draft planning</p>
+              <h3>Evidence-linked outline</h3>
+            </div>
+            <p>Approve source links before any prose-generation stage.</p>
+          </div>
+          <div class="outline-list" id="outline-list"></div>
+        </section>
+
+        <section class="report-view" id="view-review" data-report-view="review" hidden>
+          <div class="split-layout">
+            <section>
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Quality gate</p>
+                  <h3>Flags</h3>
+                </div>
+              </div>
+              <div class="item-list" id="flag-list"></div>
+            </section>
+            <section>
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Before drafting</p>
+                  <h3>Required checks</h3>
+                </div>
+              </div>
+              <ol class="check-list" id="check-list"></ol>
+            </section>
+          </div>
+          <div class="boundary-note">
+            <strong>Method boundary</strong>
+            <p>This baseline organizes bibliographic metadata and researcher notes. It does not claim full-text access, validate scientific truth, infer institutional endorsement, or generate a submission-ready paper.</p>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

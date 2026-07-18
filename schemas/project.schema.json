@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/paper-creator/project.schema.json",
+  "title": "Paper Creator Project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "topic",
+    "researchQuestion",
+    "mode",
+    "sources"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "researchQuestion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "survey-expansion",
+        "topic-expert"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "authors",
+        "status",
+        "decision",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "authors": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000,
+          "maximum": 2200
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "doi": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "metadata_verified",
+            "candidate",
+            "unverified"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "included",
+            "candidate",
+            "excluded"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 30000
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "title": "AI Scientist Survey Expansion Demo",
+  "topic": "AI systems that support or automate stages of scientific research",
+  "researchQuestion": "How have AI scientist systems changed from end-to-end automation toward evidence-grounded human and multi-agent collaboration?",
+  "mode": "survey-expansion",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery",
+      "authors": [
+        "Chris Lu",
+        "Cong Lu",
+        "Robert Tjarko Lange",
+        "Jakob Foerster",
+        "Jeff Clune",
+        "David Ha"
+      ],
+      "year": 2024,
+      "venue": "arXiv",
+      "doi": "10.48550/arXiv.2408.06292",
+      "url": "https://arxiv.org/abs/2408.06292",
+      "status": "metadata_verified",
+      "decision": "included",
+      "notes": "The work presents a prototype that joins idea generation, code execution, experiment reporting, paper production, and automated review in an iterative workflow. Evaluation is concentrated in machine-learning tasks and relies partly on an automated reviewer, so independent human assessment remains important. The architecture demonstrates broad automation but raises questions about evaluation validity, reproducibility, and the boundary between assistance and autonomous research."
+    },
+    {
+      "id": "S2",
+      "title": "A Survey of AI Scientists: Surveying the automatic Scientists and Research",
+      "authors": [
+        "Guiyao Tie",
+        "Pan Zhou",
+        "Lichao Sun"
+      ],
+      "year": 2025,
+      "venue": "arXiv",
+      "doi": "10.48550/arXiv.2510.23045",
+      "url": "https://arxiv.org/abs/2510.23045",
+      "status": "metadata_verified",
+      "decision": "included",
+      "notes": "The survey organizes AI scientist work into six stages spanning literature review, idea generation, experiment preparation, experiment execution, scientific writing, and paper generation. It describes a progression from individual modules toward closed-loop systems and later toward scalability, impact, and human collaboration. As a survey, it provides a useful taxonomy but its categories and coverage need to be checked against subsequent primary studies."
+    },
+    {
+      "id": "S3",
+      "title": "Accelerating scientific discovery with Co-Scientist",
+      "authors": [
+        "Juraj Gottweis",
+        "Wei-Hung Weng",
+        "Alexander Daryin",
+        "Tao Tu"
+      ],
+      "year": 2026,
+      "venue": "Nature",
+      "doi": "10.1038/s41586-026-10644-y",
+      "url": "https://www.nature.com/articles/s41586-026-10644-y",
+      "status": "metadata_verified",
+      "decision": "included",
+      "notes": "The study presents a Gemini-based multi-agent system that generates, critiques, ranks, and refines scientific hypotheses under expert direction. Biomedical case studies include computational and laboratory validation, offering stronger domain evidence than text-only evaluation. The authors still frame the findings as human-AI collaboration, and the system's full production code is not publicly available, which limits direct reproduction of the complete workflow."
+    }
+  ]
+}
