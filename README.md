@@ -3,12 +3,15 @@
 An evidence-first teaching baseline for extending literature surveys and exploring topic experts. It turns a small, researcher-curated paper set into:
 
 - a source and provenance ledger;
+- DOI/title deduplication that prevents duplicate evidence from amplifying results;
+- an explicit screening ledger for included, excluded, candidate, and duplicate records;
 - traceable claims taken from researcher-supplied notes;
 - cross-paper themes and thin-evidence warnings;
 - survey-extension questions;
 - candidate topic experts derived from authorship metadata;
 - an evidence-linked paper outline;
 - Markdown and JSON exports for review.
+- reproducible retrieval and screening metrics with visible denominators;
 
 The application runs locally with Node.js and requires no account, model, API key, database, or cloud service.
 
@@ -52,6 +55,8 @@ No dependency installation is required. The project uses only Node.js built-in m
 The university project brief calls for reproducible survey expansion, topic-expert exploration, provenance, a clear architecture, and honest limitations. This repository provides a small implementation that students can inspect, test, and extend without depending on a private production platform.
 
 The baseline is deterministic. It does not ask a language model to invent a paper. It organizes metadata and researcher-written notes, then makes every generated row traceable to a source ID. A model or retrieval system can be added later behind a reviewed adapter and evaluated against this baseline.
+
+Version 2 adds fail-closed retrieval-wave budgeting, canonical DOI/title duplicate control, screening provenance, and reusable Recall@k, Precision@k, reciprocal-rank, average-precision, nDCG, screening-F1, and metadata-completeness evaluators. These controls are independent research code and do not copy a collaborator's private implementation.
 
 ## Data Rules
 

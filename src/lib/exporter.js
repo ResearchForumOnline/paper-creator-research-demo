@@ -34,6 +34,8 @@ export function exportMarkdown(report) {
     "| --- | ---: |",
     `| Included sources | ${report.metrics.sourceCount} |`,
     `| Excluded sources | ${report.metrics.excludedSourceCount} |`,
+    `| Researcher-excluded sources | ${report.metrics.researcherExcludedSourceCount} |`,
+    `| Duplicate records withheld | ${report.metrics.duplicateSourceCount} |`,
     `| Candidate claims | ${report.metrics.claimCount} |`,
     `| Claim traceability | ${percentage(report.metrics.claimTraceabilityRate)} |`,
     `| Metadata completeness | ${percentage(report.metrics.metadataCompletenessRate)} |`,
@@ -52,6 +54,20 @@ export function exportMarkdown(report) {
       : source.url || "Missing";
     lines.push(
       `| ${escapeCell(source.id)} | ${escapeCell(source.title)} | ${escapeCell(source.year || "")} | ${escapeCell(source.venue)} | ${escapeCell(source.status)} | ${escapeCell(source.decision)} | ${escapeCell(locator)} |`
+    );
+  }
+
+  lines.push(
+    "",
+    "## Screening And Duplicate Ledger",
+    "",
+    "| Source | Decision | Duplicate of | Evidence access | Reason | Review state |",
+    "| --- | --- | --- | --- | --- | --- |"
+  );
+
+  for (const row of report.screeningLedger || []) {
+    lines.push(
+      `| ${escapeCell(row.sourceId)} | ${escapeCell(row.decision)} | ${escapeCell(row.duplicateOf || "")} | ${escapeCell(row.evidenceAccess)} | ${escapeCell(row.reason)} | ${escapeCell(row.reviewStatus)} |`
     );
   }
 
