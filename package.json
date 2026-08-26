@@ -11,7 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/lib/analyzer.js && node --check src/lib/exporter.js && node --check public/app.js && node --test"
+    "check": "node --check src/server.js && node --check src/lib/analyzer.js && node --check src/lib/research-integrity.js && node --check src/lib/evaluation.js && node --check src/lib/exporter.js && node --check public/app.js && node --test"
   },
   "license": "SEE LICENSE IN LICENSE.md"
 }
