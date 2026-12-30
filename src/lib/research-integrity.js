@@ -14,36 +14,60 @@ export function canonicalTitle(value) {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(/\s+/)
     .filter((token) => token && !TITLE_STOP_WORDS.has(token))
     .join(" ");
 }
 
-function recordKey(source) {
+function sourceDoi(source) {
+  // Ignore placeholder text in an identifier field. A DOI resolver URL
+  // can also supply identity when a bibliography omits the DOI column.
   const doi = canonicalDoi(source.doi);
-  if (doi) return `doi:${doi}`;
+  if (/^10\.\d{4,9}\/\S+$/.test(doi)) return doi;
+  if (!/^https?:\/\/(?:dx\.)?doi\.org\//i.test(source.url ?? "")) return "";
+  const fromUrl = canonicalDoi(source.url.split(/[?#]/, 1)[0]);
+  return /^10\.\d{4,9}\/\S+$/.test(fromUrl) ? fromUrl : "";
+}
+
+function titleKey(source) {
   const title = canonicalTitle(source.title);
   const year = Number.isInteger(source.year) ? source.year : "unknown";
-  return title ? `title:${title}|year:${year}` : `id:${source.id}`;
+  return title ? "title:" + title + "|year:" + year : "id:" + source.id;
 }
 
 function sourceScore(source) {
-  return Number(source.status === "metadata_verified") * 100
-    + Number(source.decision === "included") * 50
-    + Number(Boolean(source.doi)) * 10
+  // A candidate cannot displace a researcher inclusion. Within one decision,
+  // retain usable notes before using metadata completeness as a tie-break.
+  return Number(source.decision === "included") * 400
+    + Number(Boolean(source.notes)) * 200
+    + Number(source.status === "metadata_verified") * 100
+    + Number(Boolean(sourceDoi(source))) * 10
     + Number(Boolean(source.url)) * 5
     + Number(Boolean(source.year))
     + Number(Boolean(source.venue))
-    + Math.min(source.authors.length, 5)
-    + Number(Boolean(source.notes));
+    + Math.min(source.authors?.length ?? 0, 5);
 }
 
 export function deduplicateSources(sources) {
+  // Index every eligible DOI first so results never depend on input order.
+  // A title-only record must not bridge two distinct DOI groups.
+  const byTitle = new Map();
+  const indexed = sources.map((source) => {
+    const doi = sourceDoi(source);
+    const title = titleKey(source);
+    if (doi && Number.isInteger(source.year)) {
+      if (!byTitle.has(title)) byTitle.set(title, new Set());
+      byTitle.get(title).add(doi);
+    }
+    return { source, title, doi };
+  });
   const groups = new Map();
-  for (const source of sources) {
-    const key = recordKey(source);
+  for (const { source, title, doi } of indexed) {
+    const matches = byTitle.get(title);
+    const identity = doi || (matches?.size === 1 ? [...matches][0] : "");
+    const key = identity ? "doi:" + identity : title;
     const current = groups.get(key) || [];
     current.push(source);
     groups.set(key, current);
@@ -55,7 +79,7 @@ export function deduplicateSources(sources) {
 
   for (const [key, group] of groups) {
     const ranked = [...group].sort((left, right) =>
-      sourceScore(right) - sourceScore(left) || left.id.localeCompare(right.id)
+      sourceScore(right) - sourceScore(left) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
     );
     const winner = ranked[0];
     retained.push(winner);
@@ -68,7 +92,7 @@ export function deduplicateSources(sources) {
 
   return {
     sources: retained,
-    duplicateGroups: duplicateGroups.sort((a, b) => a.key.localeCompare(b.key)),
+    duplicateGroups: duplicateGroups.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
     duplicateOf
   };
 }
@@ -76,6 +100,7 @@ export function deduplicateSources(sources) {
 export function buildScreeningLedger(sources, duplicateOf = new Map()) {
   return sources.map((source) => ({
     sourceId: source.id,
+    originalDecision: source.decision,
     decision: duplicateOf.has(source.id) ? "duplicate" : source.decision,
     duplicateOf: duplicateOf.get(source.id) || null,
     reason: duplicateOf.has(source.id)

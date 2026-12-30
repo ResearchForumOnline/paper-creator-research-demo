@@ -50,6 +50,11 @@ reciprocal rank, average precision, and nDCG for a fixed ranked result set. Ever
 run must retain the ranked stable IDs, cut-off `k`, gold-set size, retrieval
 configuration, source snapshot date, and deterministic seed where applicable.
 
+The retrieval evaluator preserves the first k rank positions. Only the first
+occurrence of a relevant ID earns credit. Repeats and empty slots cannot
+promote a later record. Precision divides credited hits by k, even for short
+lists. Recall divides by the number of distinct relevant IDs.
+
 ## Time-Split Survey Reconstruction
 
 For each benchmark survey:

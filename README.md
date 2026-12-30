@@ -58,6 +58,21 @@ The baseline is deterministic. It does not ask a language model to invent a pape
 
 Version 2 adds fail-closed retrieval-wave budgeting, canonical DOI/title duplicate control, screening provenance, and reusable Recall@k, Precision@k, reciprocal-rank, average-precision, nDCG, screening-F1, and metadata-completeness evaluators. These controls are independent research code and do not copy a collaborator's private implementation.
 
+## Screening counts
+
+Each input record has one final status in the screening ledger. The dashboard
+and Markdown report separate included records, retained candidates, researcher
+exclusions and duplicates withheld. These four counts add up to the number
+supplied. The analysis set still combines inclusions and candidates. Each
+ledger row preserves the original researcher decision.
+
+An explicit DOI or a doi.org link identifies the paper. A matching title
+and year can link an untagged copy to one unambiguous DOI. Distinct DOI
+groups remain separate. Ambiguous untagged entries stay separate for review.
+Within a group, explicit inclusions take priority, then records with notes,
+verified metadata, more complete fields and finally the stable source ID.
+Review the retained and withheld entries before using the findings.
+
 ## Data Rules
 
 - Only source titles, author metadata, links, identifiers, and researcher-supplied notes are analyzed.

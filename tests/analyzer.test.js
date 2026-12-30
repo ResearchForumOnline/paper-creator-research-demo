@@ -163,3 +163,80 @@ test("Markdown export preserves source IDs and method boundary", async () => {
   assert.match(markdown, /deterministic teaching baseline/);
   assert.doesNotMatch(markdown, /API_KEY|PRIVATE KEY/);
 });
+
+test("screening totals partition retained, duplicate, candidate and excluded rows", async () => {
+  const demo = await loadDemo();
+  const [first, second] = demo.sources;
+  const rows = [
+    first,
+    { ...second, decision: "candidate" },
+    { ...first, id: "PENDING", decision: "candidate", notes: "" },
+    { ...first, id: "EXCLUDED", decision: "excluded" }
+  ];
+  const report = analyzeProject({ ...demo, sources: rows });
+  const m = report.metrics;
+  assert.deepEqual([m.totalSourceCount, m.sourceCount, m.includedSourceCount,
+    m.candidateSourceCount, m.excludedSourceCount, m.duplicateSourceCount], [4, 2, 1, 1, 1, 1]);
+  assert.equal(m.researcherExcludedSourceCount, m.excludedSourceCount);
+  assert.equal(m.totalSourceCount, m.sourceCount + m.excludedSourceCount + m.duplicateSourceCount);
+  const pending = report.screeningLedger.find((row) => row.sourceId === "PENDING");
+  assert.equal(pending.originalDecision, "candidate");
+  assert.equal(pending.duplicateOf, first.id);
+  assert.equal(report.screeningLedger.find((row) => row.sourceId === "EXCLUDED").decision, "excluded");
+  assert.match(exportMarkdown(report), /Researcher-excluded sources \| 1/);
+  assert.match(exportMarkdown(report), /Duplicate records withheld \| 1/);
+});
+
+test("one unique title-year DOI match removes copies without doubling evidence in either order", async () => {
+  const demo = await loadDemo();
+  const first = demo.sources[0];
+  const copy = { ...first, id: "UNTAGGED", doi: "", url: "" };
+  const baseline = analyzeProject({ ...demo, sources: [first] });
+  for (const sources of [[copy, first], [first, copy]]) {
+    const report = analyzeProject({ ...demo, sources });
+    assert.equal(report.metrics.duplicateSourceCount, 1);
+    assert.deepEqual(report.evidenceLedger, baseline.evidenceLedger);
+    assert.deepEqual(report.themes, baseline.themes);
+    assert.deepEqual(report.outline, baseline.outline);
+    assert.deepEqual(report.experts, baseline.experts);
+    assert.equal(report.reviewGate.status, "blocked");
+  }
+});
+
+test("resolver URLs identify duplicates, but a shared title cannot bridge distinct identifiers", () => {
+  const base = { title: "Shared evidence", year: 2024, authors: [] };
+  const explicit = { ...base, id: "A", doi: "10.1000/a", decision: "included" };
+  const linked = { ...base, id: "B", title: "Other spelling", url: "https://doi.org/10.1000/A?ref=1",
+    status: "metadata_verified", decision: "candidate" };
+  const other = { ...base, id: "C", doi: "10.1000/b" };
+  const missing = { ...base, id: "D" };
+  const group = deduplicateSources([linked, missing, explicit, other]);
+  assert.equal(group.duplicateOf.get("B"), "A");
+  assert.equal(group.duplicateOf.size, 1);
+  assert.equal(group.sources.length, 3);
+  assert.equal(deduplicateSources([explicit, { ...missing, year: 2025 }]).sources.length, 2);
+});
+
+test("placeholder identifiers and non-Latin titles remain distinct", () => {
+  const rows = ["研究 2026", "技術 2026"].map((title, i) => ({
+    id: String(i), title, year: 2026, authors: [], doi: "unknown"
+  }));
+  assert.equal(deduplicateSources(rows).sources.length, 2);
+});
+
+test("repeated author names on one paper count once", async () => {
+  const demo = await loadDemo();
+  const report = analyzeProject({ ...demo, sources: [{ ...demo.sources[0], authors: ["Lee", "LEE"] }] });
+  assert.equal(report.experts[0].evidenceCount, 1);
+});
+
+test("duplicates consume rank slots and never promote a result beyond k", () => {
+  const report = evaluateRetrieval({ rankedIds: ["A", " a ", "B"], relevantIds: ["A", "B"], k: 2 });
+  assert.deepEqual(report.rankedIds, ["a", "a"]);
+  assert.equal(report.hitCount, 1);
+  assert.equal(report.precisionAtK, 0.5);
+  assert.equal(report.recallAtK, 0.5);
+  const short = evaluateRetrieval({ rankedIds: ["A"], relevantIds: ["A"], k: 4 });
+  assert.equal(short.precisionAtK, 0.25);
+  assert.equal(short.retrievedCount, 1);
+});

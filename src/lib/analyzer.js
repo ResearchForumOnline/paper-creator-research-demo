@@ -347,8 +347,11 @@ function deriveExperts(sources) {
   const authors = new Map();
 
   for (const source of sources) {
+    const credited = new Set();
     for (const author of source.authors) {
-      const key = author.toLocaleLowerCase();
+      const key = author.toLowerCase();
+      if (credited.has(key)) continue;
+      credited.add(key);
       const current = authors.get(key) || {
         name: author,
         sourceIds: [],
@@ -549,6 +552,8 @@ export function analyzeProject(input, options = {}) {
   const eligibleSources = project.sources.filter((source) => source.decision !== "excluded");
   const deduplication = deduplicateSources(eligibleSources);
   const includedSources = deduplication.sources;
+  const excludedCount = project.sources.length - eligibleSources.length;
+  const candidateCount = includedSources.filter((source) => source.decision === "candidate").length;
   const screeningLedger = buildScreeningLedger(project.sources, deduplication.duplicateOf);
   const methodEvidence = includedSources.map((source) => ({
     sourceId: source.id,
@@ -574,6 +579,7 @@ export function analyzeProject(input, options = {}) {
 
   const themes = deriveThemes(project, includedSources);
   const qualityFlags = deriveQualityFlags(includedSources);
+  const gaps = deriveGaps(themes, includedSources, methodEvidence, qualityFlags);
   for (const group of deduplication.duplicateGroups) {
     qualityFlags.push({
       severity: "high",
@@ -581,7 +587,6 @@ export function analyzeProject(input, options = {}) {
       message: `Possible duplicate group requires review: ${group.duplicateSourceIds.join(", ")}.`
     });
   }
-  const gaps = deriveGaps(themes, includedSources, methodEvidence, qualityFlags);
   const contradictions = deriveContradictions(evidenceLedger, themes);
   const experts = deriveExperts(includedSources);
   const outline = deriveOutline(project, themes, includedSources, methodEvidence);
@@ -604,9 +609,12 @@ export function analyzeProject(input, options = {}) {
     generatedAt,
     project,
     metrics: {
+      totalSourceCount: project.sources.length,
       sourceCount: includedSources.length,
-      excludedSourceCount: project.sources.length - includedSources.length,
-      researcherExcludedSourceCount: project.sources.filter((source) => source.decision === "excluded").length,
+      includedSourceCount: includedSources.length - candidateCount,
+      candidateSourceCount: candidateCount,
+      excludedSourceCount: excludedCount,
+      researcherExcludedSourceCount: excludedCount,
       duplicateSourceCount: deduplication.duplicateOf.size,
       claimCount: evidenceLedger.length,
       traceableClaimCount: traceableClaims,
@@ -628,7 +636,6 @@ export function analyzeProject(input, options = {}) {
     qualityFlags,
     reviewGate: {
       status: qualityFlags.some((flag) => flag.severity === "high")
-        || deduplication.duplicateGroups.length > 0
         ? "blocked"
         : "human_review_required",
       checks: [

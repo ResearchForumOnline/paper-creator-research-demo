@@ -366,7 +366,9 @@ function metric(label, value) {
 
 function renderMetrics(report) {
   elements.metricGrid.replaceChildren(
-    metric("Included sources", report.metrics.sourceCount),
+    metric("Included after screening", report.metrics.includedSourceCount),
+    metric("Candidates retained", report.metrics.candidateSourceCount),
+    metric("Researcher exclusions", report.metrics.excludedSourceCount),
     metric("Duplicates withheld", report.metrics.duplicateSourceCount || 0),
     metric("Candidate claims", report.metrics.claimCount),
     metric("Claim traceability", `${report.metrics.claimTraceabilityRate}%`),

@@ -18,8 +18,15 @@ export function evaluateRetrieval({ rankedIds, relevantIds, k = 10 }) {
   if (!Number.isInteger(k) || k <= 0) throw new TypeError("k must be a positive integer.");
 
   const relevant = new Set(relevantIds.map(stableId).filter(Boolean));
-  const ranked = [...new Set(rankedIds.map(stableId).filter(Boolean))].slice(0, k);
-  const hits = ranked.map((id) => relevant.has(id));
+  // Keep the original rank positions. Removing duplicates before truncating
+  // would give papers outside the search budget an extra chance to score.
+  const ranked = Array.from(rankedIds.slice(0, k), stableId);
+  const seen = new Set();
+  const hits = ranked.map((id) => {
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return relevant.has(id);
+  });
   const hitCount = hits.filter(Boolean).length;
   const firstHit = hits.findIndex(Boolean);
 
@@ -47,7 +54,7 @@ export function evaluateRetrieval({ rankedIds, relevantIds, k = 10 }) {
     retrievedCount: ranked.length,
     relevantCount: relevant.size,
     hitCount,
-    precisionAtK: round(safeDivide(hitCount, ranked.length)),
+    precisionAtK: round(safeDivide(hitCount, k)),
     recallAtK: round(safeDivide(hitCount, relevant.size)),
     reciprocalRank: firstHit === -1 ? 0 : round(1 / (firstHit + 1)),
     averagePrecisionAtK: round(averagePrecision),
