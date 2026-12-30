@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { analyzeProject, normalizeProject, validateProject } from "../src/lib/analyzer.js";
 import { exportMarkdown } from "../src/lib/exporter.js";
+import { evaluateMetadata, evaluateRetrieval, evaluateScreening } from "../src/lib/evaluation.js";
+import {
+  canonicalDoi,
+  canonicalTitle,
+  deduplicateSources,
+  planRetrievalWave
+} from "../src/lib/research-integrity.js";
 
 const demoUrl = new URL("../data/demo-project.json", import.meta.url);
 
@@ -62,6 +69,77 @@ test("duplicate and unsafe source IDs are made stable", () => {
     "Source-One-2",
     "secret"
   ]);
+});
+
+test("DOI and title normalization collapse duplicate evidence deterministically", () => {
+  assert.equal(canonicalDoi("https://doi.org/10.1000/Example."), "10.1000/example");
+  assert.equal(canonicalTitle("The Survey of Human-AI Systems"), "survey human ai systems");
+  const result = deduplicateSources([
+    { id: "S1", title: "First", doi: "10.1000/EXAMPLE", authors: [], status: "candidate", decision: "included" },
+    { id: "S2", title: "First!", doi: "https://doi.org/10.1000/example", authors: ["A"], status: "metadata_verified", decision: "included" }
+  ]);
+  assert.deepEqual(result.sources.map((source) => source.id), ["S2"]);
+  assert.equal(result.duplicateOf.get("S1"), "S2");
+  const distinctYears = deduplicateSources([
+    { id: "Y1", title: "A Shared Title", year: 2020, authors: [], status: "candidate", decision: "included" },
+    { id: "Y2", title: "A Shared Title", year: 2026, authors: [], status: "candidate", decision: "included" }
+  ]);
+  assert.equal(distinctYears.sources.length, 2);
+});
+
+test("duplicate sources cannot amplify themes, claims, or outline evidence", async () => {
+  const demo = await loadDemo();
+  demo.sources.push({ ...demo.sources[0], id: "DUPLICATE", doi: `https://doi.org/${demo.sources[0].doi}` });
+  const report = analyzeProject(demo);
+  assert.equal(report.metrics.sourceCount, 3);
+  assert.equal(report.metrics.duplicateSourceCount, 1);
+  assert.equal(report.evidenceLedger.some((row) => row.sourceId === "DUPLICATE"), true);
+  assert.equal(report.evidenceLedger.some((row) => row.sourceId === "S1"), false);
+  assert.equal(report.screeningLedger.find((row) => row.sourceId === "S1").decision, "duplicate");
+  assert.equal(report.reviewGate.status, "blocked");
+});
+
+test("retrieval waves never overspend global or per-agent budgets", () => {
+  const plan = planRetrievalWave({
+    remainingGlobalSteps: 1,
+    perAgentRemaining: { openalex: 1, citations: 2 },
+    tasks: [
+      { agent: "openalex", signature: "q1" },
+      { agent: "citations", signature: "q2" }
+    ]
+  });
+  assert.equal(plan.accepted.length, 1);
+  assert.equal(plan.rejected[0].reason, "global_budget_exhausted");
+});
+
+test("retrieval waves reject duplicate agents and exhausted agents", () => {
+  const plan = planRetrievalWave({
+    remainingGlobalSteps: 3,
+    perAgentRemaining: { openalex: 1, citations: 0 },
+    exhaustedSignatures: ["old"],
+    tasks: [
+      { agent: "openalex", signature: "q1" },
+      { agent: "openalex", signature: "q2" },
+      { agent: "citations", signature: "q3" },
+      { agent: "new-agent", signature: "old" }
+    ]
+  });
+  assert.deepEqual(plan.rejected.map((item) => item.reason), ["duplicate_agent", "agent_budget_exhausted", "exhausted_signature"]);
+});
+
+test("evaluation reports retrieval, screening, and metadata denominators", () => {
+  const retrieval = evaluateRetrieval({ rankedIds: ["A", "X", "B"], relevantIds: ["A", "B", "C"], k: 3 });
+  assert.deepEqual(retrieval, {
+    k: 3, retrievedCount: 3, relevantCount: 3, hitCount: 2,
+    precisionAtK: 0.6667, recallAtK: 0.6667, reciprocalRank: 1,
+    averagePrecisionAtK: 0.5556, ndcgAtK: 0.7039, rankedIds: ["a", "x", "b"]
+  });
+  assert.deepEqual(evaluateScreening({ predictedIncludedIds: ["A", "B"], goldIncludedIds: ["B", "C"] }), {
+    truePositive: 1, falsePositive: 1, falseNegative: 1, precision: 0.5, recall: 0.5, f1: 0.5
+  });
+  assert.deepEqual(evaluateMetadata([{ title: "A", authors: ["X"], year: 2026, locator: "doi" }]), {
+    complete: 4, total: 4, completenessRate: 1
+  });
 });
 
 test("validation reports missing research inputs", () => {

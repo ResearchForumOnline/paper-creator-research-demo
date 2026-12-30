@@ -45,6 +45,27 @@ Keep restricted full text outside the repository. Store only metadata, permitted
 | Cost | Service and compute cost per reviewed paper |
 | Latency | Median and 95th-percentile processing time |
 
+The implementation in `src/lib/evaluation.js` also reports Precision@k, Recall@k,
+reciprocal rank, average precision, and nDCG for a fixed ranked result set. Every
+run must retain the ranked stable IDs, cut-off `k`, gold-set size, retrieval
+configuration, source snapshot date, and deterministic seed where applicable.
+
+## Time-Split Survey Reconstruction
+
+For each benchmark survey:
+
+1. record the survey's documented search cut-off;
+2. construct the input only from evidence available on or before that cut-off;
+3. hide later papers independently judged relevant to the same scope;
+4. run each retrieval method against the same provider snapshots and budgets;
+5. score recovery at fixed cut-offs and publish counts alongside rates;
+6. audit false positives, duplicate clusters, metadata-only records, and source failures;
+7. repeat with source and method ablations without changing the gold labels.
+
+The benchmark must not store restricted full text. Gold labels require two-reviewer
+adjudication for a representative subset, and benchmark construction decisions must
+remain separate from system predictions.
+
 Report counts with rates. A percentage without its denominator is not sufficient.
 
 ## Human Review

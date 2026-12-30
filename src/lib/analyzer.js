@@ -1,3 +1,5 @@
+import { buildScreeningLedger, deduplicateSources } from "./research-integrity.js";
+
 const MAX_SOURCES = 50;
 const MAX_TEXT = 12_000;
 const MAX_NOTES = 30_000;
@@ -544,7 +546,10 @@ export function analyzeProject(input, options = {}) {
   }
 
   const project = validation.project;
-  const includedSources = project.sources.filter((source) => source.decision !== "excluded");
+  const eligibleSources = project.sources.filter((source) => source.decision !== "excluded");
+  const deduplication = deduplicateSources(eligibleSources);
+  const includedSources = deduplication.sources;
+  const screeningLedger = buildScreeningLedger(project.sources, deduplication.duplicateOf);
   const methodEvidence = includedSources.map((source) => ({
     sourceId: source.id,
     methods: methodTags(source)
@@ -569,6 +574,13 @@ export function analyzeProject(input, options = {}) {
 
   const themes = deriveThemes(project, includedSources);
   const qualityFlags = deriveQualityFlags(includedSources);
+  for (const group of deduplication.duplicateGroups) {
+    qualityFlags.push({
+      severity: "high",
+      sourceId: group.retainedSourceId,
+      message: `Possible duplicate group requires review: ${group.duplicateSourceIds.join(", ")}.`
+    });
+  }
   const gaps = deriveGaps(themes, includedSources, methodEvidence, qualityFlags);
   const contradictions = deriveContradictions(evidenceLedger, themes);
   const experts = deriveExperts(includedSources);
@@ -594,6 +606,8 @@ export function analyzeProject(input, options = {}) {
     metrics: {
       sourceCount: includedSources.length,
       excludedSourceCount: project.sources.length - includedSources.length,
+      researcherExcludedSourceCount: project.sources.filter((source) => source.decision === "excluded").length,
+      duplicateSourceCount: deduplication.duplicateOf.size,
       claimCount: evidenceLedger.length,
       traceableClaimCount: traceableClaims,
       claimTraceabilityRate: roundRate(traceableClaims, evidenceLedger.length),
@@ -603,6 +617,8 @@ export function analyzeProject(input, options = {}) {
     },
     themes,
     methodEvidence,
+    screeningLedger,
+    duplicateGroups: deduplication.duplicateGroups,
     evidenceLedger,
     gaps,
     extensionQuestions: deriveExtensionQuestions(gaps, project),
@@ -612,12 +628,14 @@ export function analyzeProject(input, options = {}) {
     qualityFlags,
     reviewGate: {
       status: qualityFlags.some((flag) => flag.severity === "high")
+        || deduplication.duplicateGroups.length > 0
         ? "blocked"
         : "human_review_required",
       checks: [
         "Open every DOI or URL and confirm the bibliographic record.",
         "Replace note-level claims with page, section, figure, or table locators where possible.",
         "Confirm inclusion decisions against a written search and screening protocol.",
+        "Resolve duplicate records using DOI, normalized title, and original bibliographic records.",
         "Review candidate contradictions in the original sources.",
         "Approve source-to-section links before drafting prose.",
         "Disclose model assistance according to venue and institutional rules."
